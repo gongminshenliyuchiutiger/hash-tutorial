@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超神系列-雜湊哈希(Hash)展演系統</title>
+    
+    <!-- 引入 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Google Fonts (科幻感字體) -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+TC:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 變數定義：賽博龐克配色 --- */
+        :root {
+            --bg-color: #0a0b1e;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --neon-green: #0aff68;
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            /* 動態網格背景 */
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: moveGrid 20s linear infinite;
+        }
+
+        @keyframes moveGrid {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 40px; }
+        }
+
+        /* --- 標題區 (Hero Section) --- */
+        header {
+            text-align: center;
+            padding: 4rem 1rem;
+            position: relative;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            margin: 0;
+            background: linear-gradient(90deg, var(--neon-blue), var(--text-main), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+            animation: glowText 3s infinite alternate;
+        }
+
+        @keyframes glowText {
+            from { filter: drop-shadow(0 0 2px var(--neon-blue)); }
+            to { filter: drop-shadow(0 0 10px var(--neon-purple)); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 15px;
+            letter-spacing: 2px;
+        }
+
+        /* --- 主要內容容器 --- */
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 20px;
+            flex: 1;
+            z-index: 1;
+        }
+
+        /* --- 卡片樣式 (玻璃擬態) --- */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: linear-gradient(to bottom, var(--neon-blue), var(--neon-purple));
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 243, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        p { line-height: 1.8; color: #ddd; font-size: 1.1rem; }
+        strong { color: var(--neon-green); }
+
+        /* --- 圖解區塊 (Flexbox) --- */
+        .concept-grid {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .concept-item {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.3s;
+        }
+        .concept-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.02);
+        }
+        .concept-item i {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            background: -webkit-linear-gradient(var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .concept-item h3 { margin: 10px 0; color: white; }
+        .concept-item p { font-size: 0.9rem; color: var(--text-muted); }
+
+        /* --- 互動實驗室 (重點) --- */
+        .lab-console {
+            background: #000;
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid #333;
+            position: relative;
+        }
+
+        /* 輸入框 */
+        .input-wrapper { position: relative; margin-bottom: 20px; }
+        .input-wrapper i {
+            position: absolute;
+            left: 15px; top: 50%; transform: translateY(-50%);
+            color: var(--neon-blue);
+        }
+        input[type="text"] {
+            width: 100%;
+            background: rgba(20, 20, 30, 1);
+            border: 2px solid #333;
+            color: var(--neon-blue);
+            padding: 15px 15px 15px 45px;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            outline: none;
+            transition: 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        /* 處理動畫連結 */
+        .process-link {
+            text-align: center;
+            font-size: 2rem;
+            color: #555;
+            margin: 10px 0;
+            height: 40px;
+        }
+        .process-link i.active {
+            color: var(--neon-purple);
+            animation: spin 1s infinite linear;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* 輸出框 */
+        .output-box {
+            background: #0d0d0d;
+            border: 2px dashed #333;
+            padding: 20px;
+            border-radius: 10px;
+            color: var(--neon-green);
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            word-break: break-all;
+            min-height: 4em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        /* 雪崩效應指示器 */
+        .avalanche-indicator {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .color-bar {
+            height: 6px;
+            flex-grow: 1;
+            margin-left: 15px;
+            border-radius: 3px;
+            background: #333;
+            transition: background 0.3s;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        /* --- 吉祥物 (LiyuChillGuy) --- */
+        .mascot-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            width: 140px;
+            cursor: pointer;
+        }
+
+        .mascot-img {
+            width: 100%;
+            height: auto;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 5px rgba(0,0,0,0.5));
+            transition: 0.3s;
+        }
+
+        /* 懸停：強烈霓虹發光 + 劇烈抖動 */
+        .mascot-container:hover .mascot-img {
+            animation: 
+                shake 0.3s cubic-bezier(.36,.07,.19,.97) both infinite,
+                neon-party 0.8s linear infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        @keyframes neon-party {
+            0% { filter: drop-shadow(0 0 5px #ff0000) drop-shadow(0 0 20px #ff0000); }
+            25% { filter: drop-shadow(0 0 5px #00ff00) drop-shadow(0 0 20px #00ff00); }
+            50% { filter: drop-shadow(0 0 5px #0000ff) drop-shadow(0 0 20px #0000ff); }
+            75% { filter: drop-shadow(0 0 5px #ff00ff) drop-shadow(0 0 20px #ff00ff); }
+            100% { filter: drop-shadow(0 0 5px #ffff00) drop-shadow(0 0 20px #ffff00); }
+        }
+
+        /* --- Footer --- */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            margin-top: auto;
+        }
+
+        /* RWD */
+        @media (max-width: 600px) {
+            h1 { font-size: 2.5rem; }
+            .card { padding: 1.5rem; }
+            .mascot-container { width: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>超神系列-雜湊哈希(Hash)展演系統</h1>
+    <div class="subtitle">解密：資料世界的數位指紋</div>
+    <div style="margin-top: 20px; font-size: 1.5rem; color: var(--neon-blue); animation: float 2s infinite;">
+        <i class="fas fa-chevron-down"></i>
+    </div>
+</header>
+
+<main>
+    <!-- 第一區：觀念圖解 -->
+    <section class="card">
+        <h2><i class="fas fa-atom fa-spin-pulse" style="--fa-animation-duration: 3s;"></i> 什麼是雜湊 (Hash)？</h2>
+        <p>
+            你可以把它想像成一台<strong>「魔術果汁機」</strong>。不管你丟進去的是什麼東西（密碼、圖片、整個遊戲檔案），這台機器都會把它攪碎、混合，最後吐出一杯<strong>「長度固定、獨一無二」的數位果汁</strong>。
+        </p>
+        
+        <div class="concept-grid">
+            <div class="concept-item">
+                <i class="fas fa-right-left"></i>
+                <h3>不可逆 (單向)</h3>
+                <p>果汁打好了，不可能變回水果。駭客拿到了 Hash 也推算不出原本的密碼。</p>
+            </div>
+            <div class="concept-item">
+                <i class="fas fa-fingerprint"></i>
+                <h3>唯一指紋</h3>
+                <p>每個檔案算出來的 Hash 都不一樣，就像指紋。如果 Hash 一樣，檔案就絕對一樣。</p>
+            </div>
+            <div class="concept-item">
+                <i class="fas fa-icicles"></i>
+                <h3>雪崩效應</h3>
+                <p>只要原本資料改了一個字，算出來的結果會「天崩地裂」完全不同！</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 第二區：互動實驗室 -->
+    <section class="card">
+        <h2><i class="fas fa-flask"></i> 雜湊實驗室 (SHA-256)</h2>
+        <p>試著在下面輸入任何文字。觀察下方的「雜湊值」和「能量條」如何因為一個字的改變而劇烈變化。</p>
+
+        <div class="lab-console">
+            <div class="input-wrapper">
+                <i class="fas fa-keyboard"></i>
+                <input type="text" id="sourceInput" placeholder="輸入你的秘密..." autocomplete="off">
+            </div>
+
+            <div class="process-link">
+                <i class="fas fa-gear" id="gearIcon"></i>
+            </div>
+
+            <div class="output-box" id="hashResult">
+                // 等待數據輸入...
+            </div>
+
+            <div class="avalanche-indicator">
+                <span>視覺化能量條 (Color Hex)</span>
+                <div class="color-bar" id="colorBar"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 第三區：應用 -->
+    <section class="card">
+        <h2><i class="fas fa-shield-halved"></i> 現實生活怎麼用？</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+            <div style="background: rgba(255,255,255,0.03); padding: 15px; border-radius: 10px; border-left: 4px solid var(--neon-blue);">
+                <h3 style="margin-top:0; color:white;"><i class="fas fa-user-secret"></i> 密碼保護</h3>
+                <p style="font-size: 0.95rem; margin-bottom:0;">
+                    Facebook 不知道你的密碼是什麼！他們只存了你密碼的 Hash。登入時，系統把你輸入的密碼再算一次 Hash，如果兩個「指紋」吻合，門就開了。
+                </p>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); padding: 15px; border-radius: 10px; border-left: 4px solid var(--neon-purple);">
+                <h3 style="margin-top:0; color:white;"><i class="fas fa-file-circle-check"></i> 檔案驗證</h3>
+                <p style="font-size: 0.95rem; margin-bottom:0;">
+                    下載遊戲大檔時，怎麼知道檔案沒壞？檢查 Hash！如果下載後的 Hash 跟官網給的一樣，代表檔案 100% 完美，沒有少任何一個位元。
+                </p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 左下角吉祥物 -->
+<div class="mascot-container">
+    <!-- 確保 image/LiyuChillGuy.svg 存在 -->
+    <img src="image/LiyuChillGuy.svg" alt="Chill Guy" class="mascot-img">
+</div>
+
+<footer>
+    Copyright © Liyuchiutiger Gongminshen
+</footer>
+
+<script>
+    const sourceInput = document.getElementById('sourceInput');
+    const hashResult = document.getElementById('hashResult');
+    const gearIcon = document.getElementById('gearIcon');
+    const colorBar = document.getElementById('colorBar');
+    const outputBox = document.querySelector('.output-box');
+
+    async function computeSHA256(text) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(text);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        return hashHex;
+    }
+
+    sourceInput.addEventListener('input', async function() {
+        const text = this.value;
+
+        // 動畫效果：讓齒輪轉動
+        gearIcon.classList.add('active');
+
+        if (text === "") {
+            hashResult.innerText = "// 等待數據輸入...";
+            hashResult.style.color = "var(--neon-green)";
+            outputBox.style.borderColor = "#333";
+            outputBox.style.boxShadow = "none";
+            colorBar.style.background = "#333";
+            colorBar.style.boxShadow = "none";
+            
+            setTimeout(() => gearIcon.classList.remove('active'), 300);
+            return;
+        }
+
+        const hash = await computeSHA256(text);
+        
+        // 顯示 Hash
+        hashResult.innerText = hash;
+
+        // 視覺化效果：
+        // 取 Hash 的前 6 碼當作顏色
+        const hexColor = '#' + hash.substring(0, 6);
+        
+        // 1. 改變能量條顏色
+        colorBar.style.background = hexColor;
+        colorBar.style.boxShadow = `0 0 15px ${hexColor}`;
+
+        // 2. 改變輸出框邊框顏色 (更有感的即時反饋)
+        outputBox.style.borderColor = hexColor;
+        outputBox.style.boxShadow = `0 0 20px ${hexColor}40`; // 40 is opacity
+        hashResult.style.color = hexColor;
+
+        // 停止動畫
+        clearTimeout(window.stopTimer);
+        window.stopTimer = setTimeout(() => {
+            gearIcon.classList.remove('active');
+        }, 300);
+    });
+</script>
+
+</body>
+</html>
